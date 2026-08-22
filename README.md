@@ -52,15 +52,15 @@ You can test the performance of the [pretrained models](https://huggingface.co/S
 
 Set the environment variables:
 ```bash
-export CARLA_ROOT=/path/to/CARLA
-export WORK_DIR=/path/to/plant2
+export CARLA_ROOT=/workspace/Carla
+export WORK_DIR=/workspace/plant2
 export SCENARIO_RUNNER_ROOT=$WORK_DIR/scenario_runner_autopilot
 export LEADERBOARD_ROOT=$WORK_DIR/leaderboard_autopilot
 export PYTHONPATH=$CARLA_ROOT/PythonAPI/carla:$LEADERBOARD_ROOT:$SCENARIO_RUNNER_ROOT:$WORK_DIR/PlanT:$WORK_DIR/carla_garage
 
 # Required by PlanT/PlanT_agent.py
-export PLANT_CHECKPOINT=/path/to/checkpoint.ckpt
-export PLANT_VIZ=/path/to/viz_outputs  # set to empty string to disable
+export PLANT_CHECKPOINT=/workspace/plant2/checkpoints/epoch=029_final_3.ckpt
+export PLANT_VIZ=/workspace/plant2/viz_outputs  # set to empty string to disable
 ```
 
 Then start CARLA and run the evaluator:
@@ -69,12 +69,37 @@ Then start CARLA and run the evaluator:
 $CARLA_ROOT/CarlaUE4.sh
 
 # Terminal 2
+# [SENSORS if B2D else MAP] \
 python leaderboard_autopilot/leaderboard/leaderboard_evaluator_local.py \
   --routes=leaderboard/data/longest6_split/longest6_00.xml \
-  --track=[SENSORS if B2D else MAP] \
+  --track=MAP \
   --agent=PlanT/PlanT_agent.py \
   --checkpoint=results.json \
   --timeout=300
+```
+
+## Summary of quick start
+
+```
+cd ~/projects/aip-gigor/frong
+module load apptainer
+apptainer shell --writable-tmpfs --nvccli --bind /home/$USER/projects/aip-gigor/$USER:/workspace carla-ubuntu20-plant2.sif
+export CARLA_ROOT=/workspace/Carla
+export WORK_DIR=/workspace/plant2
+export SCENARIO_RUNNER_ROOT=$WORK_DIR/scenario_runner_autopilot
+export LEADERBOARD_ROOT=$WORK_DIR/leaderboard_autopilot
+export PYTHONPATH=$CARLA_ROOT/PythonAPI/carla:$LEADERBOARD_ROOT:$SCENARIO_RUNNER_ROOT:$WORK_DIR/PlanT:$WORK_DIR/carla_garage
+
+# Required by PlanT/PlanT_agent.py
+export PLANT_CHECKPOINT=/workspace/plant2/checkpoints/epoch=029_final_3.ckpt
+export PLANT_VIZ=/workspace/plant2/viz_outputs # set to empty string to disable
+cd /workspace/plant2
+python leaderboard_autopilot/leaderboard/leaderboard_evaluator_local.py \
+ --routes=leaderboard/data/longest6_split/longest6_00.xml \
+ --track=MAP \
+ --agent=PlanT/PlanT_agent.py \
+ --checkpoint=results.json \
+ --timeout=300
 ```
 
 ## Evaluation at scale
