@@ -365,9 +365,11 @@ def resolve_checkpoint(request: PolicyRequest) -> tuple[Path, str]:
        so a sweep can pin a checkpoint without touching the harness configs.
        ``PLANT_CHECKPOINT`` is the variable ``PlanT/PlanT_agent.py`` already
        reads, which keeps one knob for both entry points.
-    2. ``parameters.checkpoint`` in the policy request.
-    3. ``checkpoint`` in the policy request.
-    4. A seed-indexed pick among ``checkpoints/*.ckpt``.
+    2. ``parameters.checkpoint`` in the policy request, when it names a *file*.
+    3. ``checkpoint`` in the policy request, when it names a *file*.
+    4. A seed-indexed pick inside a declared *directory* -- the normal case, since
+       the harness declares ``third_party/plant2/checkpoints``.
+    5. A seed-indexed pick among ``checkpoints/*.ckpt``.
 
     Where a declared path names a file that is not there, its directory is
     searched for the released checkpoints and the seed selects among them. That
@@ -393,8 +395,23 @@ def resolve_checkpoint(request: PolicyRequest) -> tuple[Path, str]:
     if declared:
         candidates = _candidate_paths(str(declared))
         for candidate in candidates:
-            if candidate.exists():
+            if candidate.is_file():
                 return candidate, "policy request"
+        # A declared *directory* is the normal case, not an error: PlanT 2.0
+        # publishes one checkpoint per training seed, so the harness declares the
+        # directory and the seed picks within it. Tested with is_file() above
+        # rather than exists(), because a directory that "exists" would otherwise
+        # be returned as the checkpoint and rejected later for not being a .ckpt.
+        for candidate in candidates:
+            if candidate.is_dir():
+                available = _available_checkpoints(candidate)
+                if available:
+                    chosen = available[seed % len(available)]
+                    return chosen, (
+                        f"declared checkpoint directory {declared!r}; selected "
+                        f"{chosen.name} by seed {seed} from "
+                        f"{len(available)} checkpoint(s) in {candidate}"
+                    )
         # Declared but absent: fall back within the directory it pointed at.
         for candidate in candidates:
             available = _available_checkpoints(candidate.parent)
